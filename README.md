@@ -67,6 +67,7 @@ When video chat is enabled, a webcam photo is sent with every user message. The 
 - Latency can be high especially during video chat. This will depend on the speed of your computer.
 - The first response may take longer because the model needs to load.
 - You can add more tools to create additional avatar movements and expressions e.g. sad, angry, etc.
+- There's no long term memory. The context is deleted when the chat is reset.
 
 <br>
 

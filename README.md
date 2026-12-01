@@ -8,7 +8,8 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 
 <br>
 
-<img src="./assets/demo.gif" alt="Demo of the app in action" width="600" />
+<img src="images/maya1.gif" alt="Demo of the app in action" height="500" />
+<p>Demo</p>
 
 <br>
 

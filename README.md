@@ -16,9 +16,27 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 - Code can be modified using vibe coding - pass index.html and app.py to an LLM.
 
 ## System requirements
+- M-Series Mac with 16GB RAM
+- Free space: 3.5GB
 
-## How to install
+## How to run this app
+```
 
+You need to have the following installed:
+- UV package manager
+- Ollama with the qwen3.5:9b model downloaded
+
+- Download the project folder and unzip
+- Ensure that Ollama is running.
+- Cd into the maya-3d-vrm-companion-v1.0 folder
+- Type this command into the terminal to launch the app:
+  uv run app.py
+
+- Kokoro, Whisper and other requirements will be automatically downloaded.
+- The app will open in a window.
+- Close the window to shut down the app.
+
+```
 
 ## How this works
 

@@ -1,2 +1,2 @@
-# Maya-3D-VRM-AI-Companion
-Maya is a local AI powered 3d vrm avatar that supports text-chat, voice-chat, lip-sync and video-chat.
+# Maya 3D VRM Companion
+Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice. She supports lip-sync, moves on her own (waving, turning), and sees you through your camera.

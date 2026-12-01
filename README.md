@@ -8,6 +8,10 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 
 <br>
 
+<img src="./assets/demo.gif" alt="Demo of the app in action" width="600" />
+
+<br>
+
 - A MacOS folder based Flask app that runs offline, on the desktop.
 - Powered by Qwen3.5-9b served using Olama.
 - Supports voice chat, lip-sync and video-call-style camera vision.

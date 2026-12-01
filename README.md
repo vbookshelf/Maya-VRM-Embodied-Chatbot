@@ -15,4 +15,12 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 - Actions are executed via tool calling.
 - Code can be modified using vibe coding - pass index.html and app.py to an LLM.
 
+## System requirements
+
+
+## How this works
+
+- VRM
+- Lip sync
+- Video chat
  

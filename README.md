@@ -33,6 +33,7 @@ Python (Flask + Flask-SocketIO + pywebview) · MLX Whisper (STT) · Ollama/Qwen 
 You need to have the following installed:
 - UV package manager
 - Ollama with the qwen3.5:9b model downloaded
+- ffmpeg (Terminal: brew install ffmpeg)
 
 - Download the project folder and unzip
 - Ensure that Ollama is running.

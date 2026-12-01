@@ -68,6 +68,13 @@ When video chat is enabled, a webcam photo is sent with every user message. The 
 - The first response may take longer because the model needs to load.
 - You can add more tools to create additional avatar movements and expressions e.g. sad, angry, etc.
 
+<br>
+
+## Revision History
+
+Version 1.0<br>
+3-Dec-2026<br>
+First release.
 
  <br>
  

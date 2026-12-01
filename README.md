@@ -77,6 +77,7 @@ When video chat is enabled, a webcam photo is sent with every user message. The 
 - You can add more tools to create additional avatar movements and expressions e.g. sad, angry, etc.
 - There's no long term memory. The context is deleted when the chat is reset.
 - Pywebview wraps the app in a native desktop window instead of opening it in your browser.
+- Context size is set at xxxxx.
 
 <br>
 

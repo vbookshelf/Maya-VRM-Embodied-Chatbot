@@ -55,11 +55,18 @@ Pre-built vrm characters can be downloaded from the web. The character used in t
 https://vtubeme.com/free-vrm-avatars
 
 ## STT and TTS
-sentence by sentence,
+Whisper is used to convert the user's voice into text. Kokoro is used to convert text into speech. To reduce latency, the TTS system converts sentence by sentence instead of waiting for the full response before text is converted into speech.
 
 ### Lip sync
 ### Video chat
 When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a true webcam feed.
+
+## Notes
+- The model sometimes misses tool calls e.g. when told to wave it may send a wave emoji instead of using the "wave" tool.
+- The model is not very good at casual conversation.
+- Latency can be high especially during video chat. This will depend on the speed of your computer.
+- The first response may take longer because the model needs to load.
+- You can add more tools to create additional avatar movements and expressions e.g. sad, angry, etc.
 
 
  <br>

@@ -80,6 +80,16 @@ When video chat is enabled, a webcam photo is sent with every user message. The 
 
 <br>
 
+## Improvements you can make
+- Use a model that's better at casual chat.
+- Run on a faster mac to reduce latency.
+- Add more actions and expressions.
+- Change the vrm avatar. You can download other avatars or get Claude Opus to create a vrm avatar. Claude is able to download and run Blender in its sandbox.<br>
+https://vtubeme.com/free-vrm-avatars
+- Use a model via API instead of via Ollama.
+
+<br>
+
 ## Revision History
 
 Version 1.0<br>

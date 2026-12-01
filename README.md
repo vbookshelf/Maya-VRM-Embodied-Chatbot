@@ -55,6 +55,7 @@ Pre-built vrm characters can be downloaded from the web. The character used in t
 https://vtubeme.com/free-vrm-avatars
 
 ## STT and TTS
+sentence by sentence,
 
 ### Lip sync
 ### Video chat

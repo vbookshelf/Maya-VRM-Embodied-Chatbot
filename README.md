@@ -59,7 +59,7 @@ Whisper is used to convert the user's voice into text. Kokoro is used to convert
 
 ### Lip sync
 ### Video chat
-When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a true webcam feed.
+When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a video feed.
 
 ## Notes
 - The model sometimes misses tool calls e.g. when told to wave it may send a wave emoji instead of using the "wave" tool.

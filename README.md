@@ -16,7 +16,7 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 - Code can be modified using vibe coding - pass index.html and app.py to an LLM.
 
 ## Tech stack
-Three.js + HTML + CSS + JS + Flask + Ollama (qwen3.5:9b)
+Python (Flask + Flask-SocketIO + pywebview) · MLX Whisper (STT) · Ollama/Qwen (LLM) · Kokoro (TTS) · Three.js + three-vrm (avatar) · vanilla HTML/CSS/JS with the Web Audio API
 
 ## System requirements
 - M-Series Mac with 16GB RAM
@@ -70,6 +70,7 @@ When video chat is enabled, a webcam photo is sent with every user message. The 
 - The first response may take longer because the model needs to load.
 - You can add more tools to create additional avatar movements and expressions e.g. sad, angry, etc.
 - There's no long term memory. The context is deleted when the chat is reset.
+- Pywebview wraps the app in a native desktop window instead of opening it in your browser.
 
 <br>
 

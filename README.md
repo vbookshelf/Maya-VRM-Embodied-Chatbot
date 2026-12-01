@@ -88,6 +88,7 @@ This app is experimental and has room for a lot of improvement:
 - Change the vrm avatar. You can download other avatars or get Claude Opus to create a vrm avatar. Claude is able to download and run Blender in its sandbox.<br>
 https://vtubeme.com/free-vrm-avatars
 - Change the system message to include more info about the user and their interests.
+- Add long term memory and context compaction.
 
 <br>
 

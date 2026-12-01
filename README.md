@@ -17,6 +17,8 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 
 ## System requirements
 
+## How to install
+
 
 ## How this works
 

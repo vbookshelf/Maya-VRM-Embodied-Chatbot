@@ -54,11 +54,11 @@ I like to think of a vrm character as a robot that exposes an API - you can use 
 Pre-built vrm characters can be downloaded from the web. The character used in this app was downloaded from vtubeme.com:<br>
 https://vtubeme.com/free-vrm-avatars
 
+## STT and TTS
+
 ### Lip sync
 ### Video chat
 When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a true webcam feed.
-
- ## VRM Source
 
 
  <br>

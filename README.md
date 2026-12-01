@@ -54,7 +54,7 @@ I like to think of a vrm character as a robot that exposes an API - you can use 
 Pre-built vrm characters can be downloaded from the web. The character used in this app was downloaded from vtubeme.com:<br>
 https://vtubeme.com/free-vrm-avatars
 
-## STT and TTS
+### STT and TTS
 Whisper is used to convert the user's voice into text. Kokoro is used to convert text into speech. To reduce latency, the TTS system converts sentence by sentence instead of waiting for the full response before text is converted into speech.
 
 ### Lip sync

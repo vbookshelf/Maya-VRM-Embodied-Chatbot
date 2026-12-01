@@ -1,4 +1,4 @@
-# Maya 3D VRM Embodied Chatbot
+# Maya Embodied Chatbot
 Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice. She supports lip-sync, moves on her own (blinking, waving, turning), and sees you through your camera.
 
 <br>
@@ -37,7 +37,7 @@ You need to have the following installed:
 
 - Download the project folder and unzip
 - Ensure that Ollama is running.
-- Cd into the maya-3d-vrm-companion-v1.0 folder
+- Cd into the maya-embodied-chatbot-v1.0 folder
 - Type this command into the terminal to launch the app:
   uv run app.py
 

@@ -15,6 +15,9 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 - Actions are executed via tool calling.
 - Code can be modified using vibe coding - pass index.html and app.py to an LLM.
 
+## Tech stack
+Three.js + HTML + CSS + JS + Flask + Ollama (qwen3.5:9b)
+
 ## System requirements
 - M-Series Mac with 16GB RAM
 - Free space: 3.5GB
@@ -40,9 +43,20 @@ You need to have the following installed:
 
 ## How this works
 
-- VRM
-- Lip sync
-- Video chat
+### What is a vrm character?
+
+A vrm character is a 3D virtual avatar saved in a universal file format (.vrm) that can be easily moved and used across different games, virtual reality platforms, and streaming software.
+
+Think of it like an MP3 file for 3D models. Just as an MP3 plays on any audio device, a VRM file standardizes a character's skeleton, facial expressions, and textures so you don't have to rebuild, re-texture, or re-rig the avatar every time you switch to a new virtual world.
+
+I like to think of a vrm character as a robot that exposes an API - you can use code to move the joints and limbs.
+
+Pre-built vrm characters can be downloaded from the web. The character used in this app was downloaded from vtubeme.com:<br>
+https://vtubeme.com/free-vrm-avatars
+
+### Lip sync
+### Video chat
+When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a true webcam feed.
 
  ## VRM Source
 

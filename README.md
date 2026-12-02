@@ -70,7 +70,7 @@ The audio output goes through a "sound meter" before reaching the speakers. The 
 ### Video chat
 When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a video feed.
 
-## How does Maya see herself?
+### How does Maya see herself?
 She can call a tool that takes photos of herself from 4 directions. These four images are combined into one collage image before being sent to the model. The collage image appears on screen when captured.
 
 ## Notes

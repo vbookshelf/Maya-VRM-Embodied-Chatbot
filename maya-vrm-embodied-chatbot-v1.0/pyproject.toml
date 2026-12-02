@@ -1,0 +1,15 @@
+[project]
+name = "maya-3d-vrm-companion"
+version = "0.1.0"
+requires-python = "==3.12.10"
+dependencies = [
+    "flask==3.1.3",
+    "flask-socketio==5.7.2",
+    "simple-websocket==1.1.0",
+    "ollama==0.6.3",
+    "mlx-whisper==0.4.3",
+    "kokoro-onnx==0.6.1",
+    "soundfile==0.14.0",
+    "numpy==2.5.4",
+    "pywebview==6.2.1",
+]

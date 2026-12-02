@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya</title>
+<script>if (new URLSearchParams(location.search).has('dev')) document.documentElement.classList.add('dev');</script>
+<style>
+  :root { color-scheme: dark; --bg:#15171c; --panel:#1d2026; --line:#2c3038; --text:#ebe9e4; --muted:#8d939c; --accent:#9db4ff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 "Avenir Next", ui-sans-serif, system-ui, sans-serif;
+         display: flex; flex-direction: column; align-items: center; padding: 28px 20px 20px; }
+  main { width: 100%; max-width: 640px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; }
+  .status { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #orb { --lvl: 0; width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--line);
+         transition: border-color .2s, background .2s, box-shadow .2s; }
+  #orb[data-state="listening"] { border-color: var(--accent); transform: scale(calc(1 + var(--lvl) * .35));
+         box-shadow: 0 0 0 calc(var(--lvl) * 22px) rgba(157,180,255,.14); transition: transform 60ms linear, box-shadow 60ms linear; }
+  #orb[data-state="transcribing"], #orb[data-state="thinking"] { border-color: var(--muted); }
+  #orb[data-state="speaking"] { border-color: var(--accent); background: rgba(157,180,255,.22); }
+  @media (prefers-reduced-motion: no-preference) {
+    #orb[data-state="transcribing"], #orb[data-state="thinking"] { animation: breathe 1.6s ease-in-out infinite; }
+    @keyframes breathe { 50% { transform: scale(1.08); } }
+  }
+  #state { color: var(--muted); margin: 0; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 2px;
+         scrollbar-width: none; -ms-overflow-style: none; }   /* no visible scrollbar, but it still scrolls */
+  #log::-webkit-scrollbar { display: none; }
+  #log p { margin: 0; max-width: 85%; user-select: text; -webkit-user-select: text; cursor: default; }
+  #log .you { align-self: flex-end; color: var(--muted); text-align: right; }
+  #log .reply { align-self: flex-start; font-size: 1.12rem; }
+  #note { color: #f0a7a0; min-height: 1.2em; margin: 0; }
+  #timing { color: var(--muted); font-size: .85rem; min-height: 2.6em; margin: 0; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+  button, input { font: inherit; color: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); padding: 10px 16px; }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  #talk { background: var(--accent); border-color: var(--accent); color: #11131a; font-weight: 600; }
+  form { flex: 1; min-width: 220px; display: flex; }
+  input { flex: 1; width: 100%; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .slider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .9rem; }
+  .slider input[type="range"] { flex: 1; width: auto; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+  #smileVal, #armsVal, #emoVal { min-width: 2.8em; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Live code values under the Smile and Arms sliders */
+  .readout { position: relative; margin: -6px 0 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .readout pre { margin: 0; padding: 8px 64px 8px 10px; font: .74rem/1.5 ui-monospace, "SF Mono", Menlo, monospace;
+                 color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .readout .copy { position: absolute; top: 6px; right: 6px; padding: 2px 10px; font-size: .74rem; border-radius: 8px; }
+
+  /* Avatar layout: stage on the left, conversation on the right */
+  body { display: block; padding: 0; }
+  .app { display: flex; height: 100%; }
+  #stage { flex: 1 1 0; position: relative; min-width: 0; background: radial-gradient(ellipse at 50% 35%, #242b3b 0%, var(--bg) 72%); }
+  #avatar { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #avatarNote { position: absolute; left: 16px; right: 16px; bottom: 12px; margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
+  main { flex: 0 0 400px; max-width: none; padding: 22px 20px 18px; border-left: 1px solid var(--line); }
+  .status { flex-direction: row; justify-content: center; gap: 10px; }
+  #orb { width: 12px; height: 12px; }
+  #orb[data-state="listening"] { box-shadow: 0 0 0 calc(var(--lvl) * 7px) rgba(157,180,255,.18); }
+  @media (max-width: 860px) {
+    .app { flex-direction: column; }
+    #stage { flex: 0 0 46%; }
+    main { flex: 1 1 0; min-height: 0; border-left: 0; border-top: 1px solid var(--line); }
+  }
+
+  /* Avatar test panel: slides out from the right over the chat column */
+  main { position: relative; overflow: hidden; }
+  #panel { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 18px; padding: 20px;
+           overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line);
+           transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+  #panel.open { transform: none; visibility: visible; transition: transform .25s ease, visibility 0s; }
+  @media (prefers-reduced-motion: reduce) { #panel, #panel.open { transition: none; } }
+  .panelHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  #panel h2 { font-size: 1.05rem; margin: 0; }
+  #panel h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  #panel section { display: flex; flex-direction: column; gap: 10px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .muted { color: var(--muted); margin: 0; font-size: .9rem; }
+  button[aria-pressed="true"] { border-color: var(--accent); background: rgba(157,180,255,.22); }
+  textarea { font: inherit; color: inherit; width: 100%; min-height: 84px; resize: vertical; border-radius: 10px;
+             border: 1px solid var(--line); background: var(--panel); padding: 10px 12px; }
+
+  /* Self-view: small mirrored picture-in-picture of your camera, top right of the stage */
+  #pip { position: absolute; top: 16px; right: 16px; z-index: 2; width: clamp(110px, 24%, 210px);
+         display: flex; flex-direction: column; gap: 8px; }
+  #self { position: relative; width: 100%; aspect-ratio: 4 / 3;
+          border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line);
+          box-shadow: 0 6px 24px rgba(0,0,0,.4); transition: border-color .2s, box-shadow .2s; }
+  #self[hidden] { display: none; }
+  #self video { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }   /* mirrored like a mirror; the frame sent to the model is not */
+  #sent figcaption { position: absolute; left: 6px; bottom: 5px; font-size: .68rem; color: #fff; background: rgba(0,0,0,.55);
+               padding: 1px 7px; border-radius: 99px; }
+  /* The last frame sent to the model, shown as the model received it (not mirrored) */
+  #sent { position: relative; margin: 0; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden;
+          background: #000; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+  #sent[hidden] { display: none; }
+  #sent img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* self_observation: the picture Maya took of herself, shown picture-in-picture bottom left with a camera flash */
+  #selfie { position: absolute; left: 16px; bottom: 16px; z-index: 2; margin: 0; height: min(46%, 380px); aspect-ratio: 3 / 4;
+            border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line);
+            box-shadow: 0 6px 24px rgba(0,0,0,.4); visibility: hidden; opacity: 0; transform: translateY(8px) scale(.96);
+            transition: opacity .3s, transform .3s, visibility 0s .3s; pointer-events: none; }
+  #selfie.show { visibility: visible; opacity: 1; transform: none; transition: opacity .3s, transform .3s; }
+  #selfie img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  #flash { position: absolute; inset: 0; z-index: 3; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.go { animation: shutter .35s ease-out; }
+  @keyframes shutter { from { opacity: .55; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #selfie, #selfie.show { transition: none; transform: none; } #flash.go { animation: none; } }
+  #self.shot { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(157,180,255,.4), 0 6px 24px rgba(0,0,0,.4); }   /* flashes when a frame is sent */
+
+  /* ── User-facing layout: icon dock over the avatar, transcript slides out on the right ── */
+  html:not(.dev) .devonly { display: none !important; }
+  [hidden] { display: none !important; }
+  .app { overflow: hidden; }
+  .head { display: flex; justify-content: flex-start; align-items: center; min-height: 44px; }
+  #resetBtn { font-size: .9rem; padding: 7px 16px; border-radius: 99px; }
+  .devbox { display: flex; flex-direction: column; gap: 10px; }
+  #avatarNote { bottom: auto; top: 16px; right: auto; max-width: 60%; text-align: left; }
+  html:not(.dev) #avatarNote:not(.show) { display: none; }
+  #note { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 4; margin: 0; cursor: pointer;
+          max-width: min(480px, calc(100% - 32px)); padding: 8px 14px; font-size: .9rem; background: rgba(48,26,26,.92);
+          border: 1px solid #6b3a36; border-radius: 12px; }
+  #note:empty { display: none; }
+  .ib { width: 46px; height: 46px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  .ib.big { width: 62px; height: 62px; } .ib.sm { width: 34px; height: 34px; }
+  .ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ib span { display: grid; }
+  #talk[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #11131a; }
+  #cam .camOff, #cam[aria-pressed="true"] .camOn { display: none; } #cam[aria-pressed="true"] .camOff { display: grid; }   /* slashed icon while the camera is on */
+  #interrupt { background: #3a2327; border-color: #6b3a36; color: #f0a7a0; }
+  #dock { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .micwrap { position: relative; display: grid; place-items: center; }
+  .micwrap #orb { position: absolute; inset: -5px; width: auto; height: auto; pointer-events: none; }
+  .micwrap #orb[data-state="speaking"] { background: none; box-shadow: 0 0 0 6px rgba(157,180,255,.18); }
+  #stage #state { position: absolute; left: 0; right: 0; bottom: 108px; text-align: center; font-size: .85rem; pointer-events: none; }
+  #typed { flex: none; min-width: 0; gap: 8px; align-items: center; }
+
+  /* ── FaceTime-style buttons: frosted round controls, white when on, green call / red end ── */
+  #dock { gap: 18px; padding: 2px 0 4px; }
+  .ib { width: 56px; height: 56px; border: 0; color: #fff; background: rgba(120,120,128,.4);
+        -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+        box-shadow: 0 4px 16px rgba(0,0,0,.25); transition: background .15s, color .15s, transform .1s, filter .15s; }
+  .ib.big { width: 68px; height: 68px; } .ib.sm { width: 34px; height: 34px; box-shadow: none; }
+  .ib svg { width: 26px; height: 26px; } .ib.sm svg { width: 18px; height: 18px; }
+  .ib:hover:not(:disabled) { filter: brightness(1.2); }
+  .ib:active:not(:disabled) { transform: scale(.94); }
+  .ib[aria-pressed="true"] { background: #fff; color: #1c1c1e; }
+  #talk, #talk[aria-pressed="true"] { color: #fff; }
+  #talk { background: #34c759; }
+  #talk[aria-pressed="true"] { background: #ff3b30; }
+  #interrupt { background: rgba(120,120,128,.4); color: #fff; border: 0; }
+  #interrupt svg { fill: currentColor; }
+  .micwrap #orb { inset: -7px; }
+  #typed input { border-radius: 99px; padding: 11px 18px; }
+  #typed .ib { width: 42px; height: 42px; flex: none; box-shadow: none; }
+  #typed .ib svg { width: 20px; height: 20px; }
+  #stage #state { display: none; }   /* status text ("Listening", "Thinking"...) is hidden; the script still updates it */
+  .micwrap:not(.live) #orb { display: none; }
+  .micwrap.live #orb[data-state="idle"] { border-color: transparent; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "/vendor/three/build/three.module.js",
+    "three/addons/": "/vendor/three/examples/jsm/",
+    "@pixiv/three-vrm": "/vendor/three-vrm.module.min.js"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+<div id="stage"><canvas id="avatar"></canvas><p id="avatarNote"></p>
+  <p id="note" role="alert" title="Click to dismiss"></p>
+  <div id="pip">
+    <div id="self" hidden><video id="selfVideo" playsinline muted autoplay aria-label="Your camera preview"></video></div>
+    <figure id="sent" class="devonly" hidden><img id="sentImg" alt="The last camera frame sent to the model"><figcaption>Sent to Maya</figcaption></figure>
+  </div>
+  <div id="flash"></div>
+  <figure id="selfie"><img id="selfieImg" alt="Maya's own view of herself"></figure>
+  <p id="state">Tap the mic to talk</p>
+</div>
+<main id="chat" aria-label="Conversation">
+  <div class="head"><button id="resetBtn" type="button">Reset Chat</button></div>
+  <div id="log" aria-live="polite"></div>
+  <div id="dock" role="toolbar" aria-label="Conversation controls">
+    <button id="cam" class="ib" aria-pressed="false" aria-label="Turn camera on" title="Turn camera on"><span class="camOn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3"/></svg></span><span class="camOff"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3M3 3l18 18"/></svg></span></button>
+    <span class="micwrap"><div id="orb" data-state="idle"></div><button id="talk" class="ib big" aria-pressed="false" aria-label="Start talking" title="Start talking"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></span>
+    <button id="interrupt" class="ib" aria-label="Stop Maya" title="Stop Maya"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+  </div>
+  <form id="typed">
+    <input id="typedText" placeholder="Type a message" autocomplete="off" aria-label="Type a message">
+    <button class="ib" aria-label="Send message" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+  </form>
+  <p id="timing" class="devonly"></p>
+  <div class="devonly devbox">
+    <button id="panelToggle" aria-expanded="false" aria-controls="panel">Avatar tests</button>
+    <label class="slider">Smile
+      <input id="smileSlider" type="range" min="0" max="100" step="1" value="50" aria-describedby="smileVal">
+      <span id="smileVal">50%</span>
+    </label>
+    <div class="readout"><pre id="smileCode" aria-label="Smile values for the code"></pre><button class="copy" data-copy="smileCode">Copy</button></div>
+    <label class="slider">Arms
+      <input id="armsSlider" type="range" min="0" max="100" step="1" value="93" aria-describedby="armsVal">
+      <span id="armsVal">93%</span>
+    </label>
+    <div class="readout"><pre id="armsCode" aria-label="Arm values for the code"></pre><button class="copy" data-copy="armsCode">Copy</button></div>
+  </div>
+  <aside id="panel" aria-label="Avatar tests" aria-hidden="true">
+    <div class="panelHead"><h2>Avatar tests</h2><button id="panelClose">Close</button></div>
+    <p id="panelState" class="muted">Ready</p>
+    <section>
+      <h3>Gestures</h3>
+      <div class="btnrow">
+        <button id="wave" disabled>Wave</button>
+        <button id="turnaround" disabled>Turn around</button>
+        <button id="facecam" disabled>Face camera</button>
+        <button id="nod" disabled>Nod (up/down)</button>
+        <button id="shake" disabled>Nod (side to side)</button>
+      </div>
+    </section>
+    <section>
+      <h3>Emotions</h3>
+      <div class="btnrow">
+        <button data-emo="neutral" aria-pressed="true" disabled>Neutral</button>
+        <button data-emo="happy" aria-pressed="false" disabled>Happy</button>
+        <button data-emo="sad" aria-pressed="false" disabled>Sad</button>
+        <button data-emo="angry" aria-pressed="false" disabled>Angry</button>
+        <button data-emo="surprised" aria-pressed="false" disabled>Surprised</button>
+        <button data-emo="relaxed" aria-pressed="false" disabled>Relaxed</button>
+      </div>
+      <label class="slider">Strength
+        <input id="emoSlider" type="range" min="0" max="100" step="1" value="50" aria-describedby="emoVal">
+        <span id="emoVal">50%</span>
+      </label>
+    </section>
+    <section>
+      <h3>Speech test</h3>
+      <textarea id="testText" aria-label="Text to speak">Hello! It's really nice to meet you. How are you doing today?</textarea>
+      <div class="btnrow"><button id="testPlay">Play</button><button id="testStop" disabled>Stop</button></div>
+      <p class="muted">Speaks the text with the selected emotion. The emotion stays until you pick another.</p>
+    </section>
+  </aside>
+</main>
+</div>
+<script src="/sio.js"></script>
+<script>
+// Tune these for your mic and room.
+const VOICE_LEVEL = 0.02;     // mic level that counts as speech
+const MIN_VOICED_MS = 250;    // speech needed before we trust it isn't a click
+const SILENCE_MS = 1000;      // quiet time that ends your turn
+const FRAME_MAX_SIDE = 512;   // longest side of the frame sent to the model, in pixels
+const FRAME_QUALITY = 0.7;    // JPEG quality for that frame
+const SNAP_EVERY_MS = 400;    // while you talk, refresh the saved frame this often
+
+const $ = s => document.querySelector(s);
+const socket = io();
+const orb = $('#orb'), log = $('#log'), note = $('#note');
+const camVideo = $('#selfVideo'), snap = document.createElement('canvas');
+let camStream = null, frameReady = false;
+const LABELS = { idle: 'Tap the mic to talk', listening: 'Listening', transcribing: 'Transcribing', thinking: 'Thinking', speaking: 'Speaking' };
+
+let epoch = 0;   // bumped on Reset Chat so an in-flight transcription is dropped
+let convo = false, turn = null, replyEl = null, noBubble = false, lat = {};
+let ctx, outNode, micStream, micSource, analyser, recorder, timer;
+let nextTime = 0, sources = [], ended = 0, expected = null, firstAudio = false, decodeChain = Promise.resolve();
+
+function setState(s) {
+  orb.dataset.state = s; $('#state').textContent = $('#panelState').textContent = LABELS[s];
+  const busy = s === 'thinking' || s === 'speaking';
+  $('#testStop').disabled = !busy;
+}
+function say(who, text) {
+  const p = document.createElement('p'); p.className = who; p.textContent = text;
+  log.appendChild(p); log.scrollTop = log.scrollHeight; return p;
+}
+let noteTimer;
+const fail = msg => { note.textContent = msg; clearTimeout(noteTimer); noteTimer = setTimeout(() => { note.textContent = ''; }, 8000); };
+note.onclick = () => { note.textContent = ''; };
+function ensureAudio() {
+  if (!ctx) {   // all reply audio flows through outNode so the avatar can hear what you hear
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    outNode = ctx.createAnalyser(); outNode.fftSize = 1024; outNode.connect(ctx.destination);
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+// Browsers keep audio locked until a real user gesture. Typing and pressing Enter doesn't always count, so unlock
+// on the first click, tap or key anywhere (focusing the text box is enough); that way typed replies are always heard.
+const UNLOCK = ['pointerdown', 'click', 'touchend', 'keydown'];
+function unlockAudio() {
+  ensureAudio();
+  if (ctx.state === 'running') UNLOCK.forEach(t => document.removeEventListener(t, unlockAudio, true));
+}
+UNLOCK.forEach(t => document.addEventListener(t, unlockAudio, true));
+async function ensureMic() {
+  if (micStream) return;
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+  micSource = ctx.createMediaStreamSource(micStream); micSource.connect(analyser);
+}
+function releaseMic() {   // actually turns the mic off (browser's recording indicator goes away)
+  micSource?.disconnect(); micSource = null;
+  micStream?.getTracks().forEach(t => t.stop()); micStream = null;
+  analyser = null; orb.style.setProperty('--lvl', 0);
+}
+
+// ── Camera: self-view, and one frame per message ────────────────────────────
+async function setCamera(on) {
+  const btn = $('#cam'); btn.disabled = true;
+  try {
+    if (on) {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
+      } catch { return fail('Camera blocked. Allow it in the browser’s site settings.'); }
+      camStream.getVideoTracks()[0].onended = () => setCamera(false);   // unplugged or revoked
+      camVideo.srcObject = camStream; $('#self').hidden = false; note.textContent = '';
+    } else {
+      camStream?.getTracks().forEach(t => t.stop()); camStream = null;
+      camVideo.srcObject = null; $('#self').hidden = true; frameReady = false;
+    }
+    const label = camStream ? 'Turn camera off' : 'Turn camera on';
+    btn.title = label; btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', String(!!camStream));
+  } finally { btn.disabled = false; }
+}
+$('#cam').onclick = () => setCamera(!camStream);
+
+function snapFrame() {   // copy the current camera picture into a small canvas (cheap; no JPEG encoding yet)
+  if (!camStream || !camVideo.videoWidth) return;
+  const k = Math.min(1, FRAME_MAX_SIDE / Math.max(camVideo.videoWidth, camVideo.videoHeight));
+  snap.width = Math.round(camVideo.videoWidth * k); snap.height = Math.round(camVideo.videoHeight * k);
+  snap.getContext('2d').drawImage(camVideo, 0, 0, snap.width, snap.height);
+  frameReady = true;
+}
+function takeFrame(fresh = false) {   // JPEG data URL of the saved frame, or null when the camera is off
+  if (!camStream) return null;
+  if (fresh || !frameReady) snapFrame();
+  return frameReady ? snap.toDataURL('image/jpeg', FRAME_QUALITY) : null;
+}
+
+// ── Listening: record until you pause ───────────────────────────────────────
+function haltRecording() {
+  clearInterval(timer);
+  if (recorder) recorder.onstop = null;
+  if (recorder?.state === 'recording') recorder.stop();
+}
+function startListening() {
+  if (!convo) return setState('idle');
+  setState('listening'); frameReady = false;   // never reuse last turn's frame
+  const chunks = [], samples = new Uint8Array(analyser.fftSize);
+  const mime = ['audio/webm;codecs=opus', 'audio/mp4'].find(m => MediaRecorder.isTypeSupported(m));
+  const rec = recorder = new MediaRecorder(micStream, mime ? { mimeType: mime } : undefined);
+  let action = null, heard = false, voicedMs = 0;
+  let last = performance.now(), lastVoice = last, began = last, lastSnap = 0;
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    clearInterval(timer);
+    if (action === 'restart') return startListening();
+    if (action === 'send') transcribe(new Blob(chunks, { type: rec.mimeType }),
+      { end: lastVoice, wait: performance.now() - lastVoice, stt: 0, image: takeFrame() });
+  };
+  timer = setInterval(() => {
+    if (action) return;
+    const now = performance.now(), dt = now - last; last = now;
+    analyser.getByteTimeDomainData(samples);
+    let sum = 0; for (const v of samples) sum += Math.abs(v / 128 - 1);
+    const level = sum / samples.length;
+    orb.style.setProperty('--lvl', Math.min(level * 6, 1));
+    if (level > VOICE_LEVEL) {
+      lastVoice = now; voicedMs += dt; if (voicedMs > MIN_VOICED_MS) heard = true;
+      if (camStream && now - lastSnap > SNAP_EVERY_MS) { snapFrame(); lastSnap = now; }   // so the frame matches when you finished speaking
+    }
+    else if (!heard && now - lastVoice > 300) voicedMs = 0;
+    if (heard && now - lastVoice > SILENCE_MS) { action = 'send'; rec.stop(); }
+    else if (!heard && now - began > 10000) { action = 'restart'; rec.stop(); }   // drop long silence
+  }, 50);
+  rec.start();
+}
+
+async function transcribe(blob, l) {
+  setState('transcribing'); const mine = epoch;
+  try {
+    const fd = new FormData(); fd.append('audio', blob, 'rec');
+    const r = await fetch('/transcribe', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Transcription failed.');
+    if (mine !== epoch) return;
+    if (!convo) return setState('idle');
+    if (!j.text) return startListening();
+    l.stt = j.stt_ms; say('you', j.text); sendChat(j.text, l);
+  } catch (e) { if (mine !== epoch) return; fail(e.message); startListening(); }
+}
+
+// ── Reply: stream text, schedule audio chunks back to back ──────────────────
+function stopPlayback() {
+  for (const s of sources) { s.onended = null; try { s.stop(); } catch {} }
+  sources = []; nextTime = 0; ended = 0; expected = null; firstAudio = false; turn = null;
+}
+function sendChat(text, l) {
+  stopPlayback(); lat = l; note.textContent = ''; setState('thinking');
+  const image = camStream ? l.image || null : null;   // camera turned off while transcribing: send nothing
+  if (image) { const s = $('#self'); s.classList.add('shot'); setTimeout(() => s.classList.remove('shot'), 350); }
+  if (image) $('#sentImg').src = image;
+  $('#sent').hidden = !image;   // no frame on this message means the model isn't looking at an old one
+  // The avatar's facing angle (0 = facing the camera) goes with every message; the server turns it into the status line.
+  socket.emit('chat_message', { text, image, state: { facingAngle: window.avatarApi?.facingAngle() ?? 0 } });
+}
+function finish() { turn = null; convo ? startListening() : setState('idle'); }
+function checkDone() { if (expected !== null && ended >= expected) finish(); }
+
+async function play(d) {
+  try {
+    if (ctx.state !== 'running') {
+      await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {});
+      if (ctx.state !== 'running') fail('Sound is blocked by the browser. Click anywhere on the page, then send again.');
+    }
+    const buf = await ctx.decodeAudioData(d.wav.slice(0));
+    if (d.turn !== turn) return;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(outNode);
+    const at = Math.max(ctx.currentTime + 0.05, nextTime);
+    src.start(at); nextTime = at + buf.duration;
+    sources.push(src); src.onended = () => { ended++; checkDone(); };
+    if (!firstAudio) { firstAudio = true; setState('speaking'); reportLatency(); }
+  } catch { if (d.turn === turn) { ended++; checkDone(); } }
+}
+function reportLatency() {
+  const total = performance.now() - lat.end, s = ms => (ms / 1000).toFixed(1) + 's';
+  $('#timing').textContent = lat.test ? `First sound ${s(total)} after Play.` : lat.typed
+    ? `First sound ${s(total)} after you sent the message.`
+    : `First sound ${s(total)} after you stopped talking: ${s(lat.wait)} waiting for silence, ${s(lat.stt)} transcribing, ${s(total - lat.wait - lat.stt)} for the reply and voice.`;
+}
+
+// The reply bubble is made on the first token, so a turn that only calls tools doesn't leave an empty one. Test turns add none.
+socket.on('turn_start', d => { turn = d.turn; replyEl = null; noBubble = !!d.test; });
+socket.on('llm_token', d => {
+  if (d.turn !== turn || noBubble) return;
+  replyEl ??= say('reply', '');
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60;   // don't yank the view while someone is reading or selecting
+  if (!replyEl.firstChild) replyEl.append(document.createTextNode(''));
+  replyEl.firstChild.appendData(d.token);    // grows the existing text node, so a selection made mid-reply survives
+  if (atBottom) log.scrollTop = log.scrollHeight;
+});
+socket.on('tts_chunk', d => { if (d.turn === turn) decodeChain = decodeChain.then(() => play(d)); });
+socket.on('turn_end', d => { if (d.turn === turn) { expected = d.chunks; checkDone(); } });
+socket.on('turn_error', d => { if (d.turn === turn) { fail(d.message); finish(); } });
+
+// The model called a tool. wave is confirmed once it has started; rotate once the turn has finished, which is
+// what holds the model's next words back until she is facing the right way.
+socket.on('avatar_action', async d => {
+  const api = window.avatarApi;
+  if (d.type === 'wave') socket.emit('action_done', { id: d.id, started: !!api?.wave() });
+  else if (d.type === 'rotate') socket.emit('action_done', { id: d.id, facingAngle: api ? await api.turn(d.degrees) : null });
+  else if (d.type === 'face_camera') socket.emit('action_done', { id: d.id, facingAngle: api ? await api.faceCamera() : null });
+  else if (d.type === 'self_observation') {   // take the picture, show it picture-in-picture, send it back to the model
+    const image = api?.selfie?.() || null;
+    if (image) showSelfie(image);
+    socket.emit('action_done', { id: d.id, image });
+  }
+});
+
+let selfieTimer;
+function showSelfie(dataUrl) {
+  const fig = $('#selfie'), flash = $('#flash');
+  $('#selfieImg').src = dataUrl;
+  flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');   // restart the flash
+  fig.classList.add('show');
+  clearTimeout(selfieTimer); selfieTimer = setTimeout(() => fig.classList.remove('show'), 7000);
+}
+
+// ── Controls ────────────────────────────────────────────────────────────────
+function setTalk(on) {
+  const b = $('#talk'), l = on ? 'End conversation' : 'Start talking';
+  b.parentElement.classList.toggle('live', on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', l); b.title = l;
+}
+function endConversation() {
+  convo = false; haltRecording(); releaseMic(); socket.emit('stop_generation'); stopPlayback();
+  setState('idle'); setTalk(false);
+}
+$('#talk').onclick = async () => {
+  if (convo) return endConversation();
+  ensureAudio();
+  try { await ensureMic(); } catch { return fail('Microphone blocked. Allow it in the browser’s site settings.'); }
+  convo = true; note.textContent = ''; setTalk(true); startListening();
+};
+function doInterrupt() {
+  socket.emit('stop_generation'); stopPlayback();
+  if (orb.dataset.state === 'transcribing') return;   // let the transcription finish
+  haltRecording();   // don't leave a second recorder running if we were already listening
+  convo ? startListening() : setState('idle');
+}
+$('#interrupt').onclick = $('#testStop').onclick = doInterrupt;
+
+function resetChat() {
+  epoch++; socket.emit('reset_chat');   // the server forgets the conversation too
+  stopPlayback(); haltRecording();
+  log.textContent = ''; replyEl = null; note.textContent = ''; $('#timing').textContent = '';
+  $('#sent').hidden = true; frameReady = false; $('#selfie').classList.remove('show');
+  convo ? startListening() : setState('idle');   // a live conversation keeps listening, now with a clean slate
+}
+$('#resetBtn').onclick = resetChat;
+
+// ── Avatar test panel ───────────────────────────────────────────────────────
+const panel = $('#panel'), panelToggle = $('#panelToggle');
+panel.inert = true;   // closed panel can't be tabbed into
+function setPanel(open) {
+  panel.inert = !open; panel.classList.toggle('open', open); panel.setAttribute('aria-hidden', String(!open));
+  panelToggle.setAttribute('aria-expanded', String(open)); (open ? $('#panelClose') : panelToggle).focus();
+}
+panelToggle.onclick = () => setPanel(!panel.classList.contains('open'));
+$('#panelClose').onclick = () => setPanel(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) setPanel(false); });
+$('#testPlay').onclick = () => {   // speak the text with whatever emotion is selected (no LLM involved)
+  const text = $('#testText').value.trim();
+  if (!text) return;
+  ensureAudio(); haltRecording(); stopPlayback(); note.textContent = '';
+  lat = { end: performance.now(), wait: 0, stt: 0, test: true }; setState('thinking');
+  socket.emit('speak_test', { text });
+};
+$('#typed').onsubmit = e => {
+  e.preventDefault();
+  const input = $('#typedText'), text = input.value.trim();
+  if (!text) return;
+  ensureAudio(); haltRecording(); stopPlayback(); input.value = ''; say('you', text);
+  sendChat(text, { end: performance.now(), wait: 0, stt: 0, typed: true, image: takeFrame(true) });
+};
+
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+const DEV = document.documentElement.classList.contains('dev');   // saved slider values only apply in dev mode (?dev=1)
+const stage = document.getElementById('stage'), note = document.getElementById('avatarNote');
+const stateEl = document.getElementById('orb');
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('avatar'), antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 0.1, 30);
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(0.8, 1.4, 1.6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9db4ff, 0.9); rim.position.set(-1.2, 1, -1); scene.add(rim);
+const gaze = new THREE.Object3D(); scene.add(gaze);   // the point the eyes follow
+
+const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));
+const f3 = x => x.toFixed(3);
+// Copy buttons for the code readouts
+for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
+  const text = document.getElementById(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+  b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200);
+};
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), headPos = new THREE.Vector3();
+let vrm, em, bone = {}, caps = {};
+
+// ── Framing: head and shoulders, centred on the head bone ───────────────────
+function frame() {
+  const t = Math.tan(camera.fov * Math.PI / 360);
+  const dist = Math.max(0.72 / 2 / t, 0.62 / 2 / (t * camera.aspect)), y = headPos.y - 0.13;
+  camera.position.set(headPos.x, y, headPos.z + dist); camera.lookAt(headPos.x, y, headPos.z);
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (vrm) frame();
+}
+new ResizeObserver(resize).observe(stage);
+
+// ── Arms: set how far down they hang, whatever the model's rest pose (T-pose or A-pose) ──
+// Slider 0 = horizontal (T-pose), 100 = straight down. Default 76 is about 1.2 radians below horizontal.
+const raw = name => vrm.humanoid.getRawBoneNode(name);
+function armElevation(side) {
+  raw(side + 'UpperArm').getWorldPosition(v1); raw(side + 'LowerArm').getWorldPosition(v2);
+  return Math.asin((v2.y - v1.y) / v1.distanceTo(v2));
+}
+const arms = [];   // per side: the upper-arm node, its rest elevation, and which way of rotating lowers it
+function initArms() {
+  for (const [side, sign] of [['left', -1], ['right', 1]]) {
+    if (!raw(side + 'UpperArm') || !raw(side + 'LowerArm')) continue;
+    const node = vrm.humanoid.getNormalizedBoneNode(side + 'UpperArm');
+    node.rotation.z = 0; vrm.humanoid.update(); vrm.scene.updateMatrixWorld(true);
+    const rest = armElevation(side);
+    node.rotation.z = sign * 0.3; vrm.humanoid.update(); vrm.scene.updateMatrixWorld(true);
+    const dir = armElevation(side) < rest ? sign : -sign;   // the sign that lowers the arm
+    node.rotation.z = 0;
+    arms.push({ side, node, rest, dir });
+  }
+}
+function setArms(percent) {
+  const below = percent / 100 * Math.PI / 2;   // radians below horizontal
+  for (const a of arms) a.node.rotation.z = a.dir * (a.rest + below);
+  vrm.humanoid.update(); vrm.scene.updateMatrixWorld(true);
+}
+const armsSlider = document.getElementById('armsSlider'), armsVal = document.getElementById('armsVal');
+const armsCode = document.getElementById('armsCode');
+// Shows the real numbers behind the slider: the slider value, the angle setArms() uses, and the resulting bone rotations.
+function showArmsValues() {
+  const v = Math.round(Number(armsSlider.value)), rad = v / 100 * Math.PI / 2;
+  const bones = arms.length ? arms.map(a => `${a.side}UpperArm.rotation.z = ${f3(a.dir * (a.rest + rad))}`)
+                            : ['(bone rotations appear once the avatar loads)'];
+  armsCode.textContent = [`armsSlider = ${v}   // default is 93; 0 = T-pose, 100 = down`,
+    `below = ${f3(rad)} rad (${(rad * 180 / Math.PI).toFixed(1)}° below horizontal)`, ...bones].join('\n');
+}
+function applyArmsSetting(v) {
+  v = clamp(Number(v), 0, 100);
+  armsSlider.value = v; armsVal.textContent = Math.round(v) + '%';
+  if (vrm && arms.length) setArms(v);
+  showArmsValues();
+}
+let savedArms = 93;
+if (DEV) try { savedArms = clamp(Number(localStorage.getItem('arms') ?? 93), 0, 100); } catch {}
+armsSlider.value = savedArms; armsVal.textContent = Math.round(savedArms) + '%'; showArmsValues();
+armsSlider.addEventListener('input', () => {
+  applyArmsSetting(armsSlider.value);
+  try { localStorage.setItem('arms', armsSlider.value); } catch {}
+});
+
+// ── Wave: the right arm lifts, the forearm swings side to side, then the arm returns to the Arms slider ──
+// Tune: dur = total seconds, upper = how far below horizontal the upper arm sits (radians),
+// forward = how far the arm swings toward the camera (radians), sway = side-to-side swing, hz = swings per second,
+// twistSplit = share of the palm-turning twist done by the forearm (the rest is done at the wrist).
+const WAVE = { dur: 2.8, rise: 0.5, upper: 0.7, forward: 0.7, sway: 0.4, hz: 2.2, twistSplit: 0.5 };
+const waveBtn = document.getElementById('wave');
+const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1);
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+let wave = null, waveT = -1, waveEnv = 0;
+const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const wrap = x => Math.atan2(Math.sin(x), Math.cos(x));
+
+// Pose the right arm. env 0..1 is how far into the wave; target is the forearm's elevation (pi/2 = straight up);
+// base is the Arms slider angle in radians below horizontal.
+function poseWave(env, target, base) {
+  const { upper, forward, twistSplit } = WAVE, { a, lower, hand, rf, fwd, axis, twist } = wave;
+  const below = base + (upper - base) * env, split = hand ? twistSplit : 1;
+  a.node.rotation.set(0, fwd * forward * env, a.dir * (a.rest + below));
+  qa.setFromAxisAngle(zAxis, a.dir * env * (rf - a.rest - upper - target));         // bend: forearm points up
+  lower.quaternion.copy(qa).multiply(qb.setFromAxisAngle(axis, twist * env * split)); // twist about the forearm, then bend
+  hand?.quaternion.setFromAxisAngle(axis, twist * env * (1 - split));                 // rest of the twist at the wrist
+}
+function initWave() {
+  const a = arms.find(x => x.side === 'right');
+  const lower = vrm.humanoid.getNormalizedBoneNode('rightLowerArm'), hand = vrm.humanoid.getNormalizedBoneNode('rightHand');
+  const upper = raw('rightUpperArm'), fore = raw('rightLowerArm'), rawHand = raw('rightHand');
+  if (!a || !lower || !upper || !fore) return;
+  const sync = () => { vrm.humanoid.update(); vrm.scene.updateMatrixWorld(true); };
+  sync();
+  let rf = a.rest;   // forearm's own rest elevation (falls back to the upper arm's)
+  if (rawHand) { fore.getWorldPosition(v1); rawHand.getWorldPosition(v2); rf = Math.asin((v2.y - v1.y) / v1.distanceTo(v2)); }
+  const dz = () => { upper.getWorldPosition(v1); fore.getWorldPosition(v2); return v2.z - v1.z; };
+  a.node.rotation.set(0, 0, a.dir * a.rest); sync();    // hold the arm horizontal...
+  const flat = dz();
+  a.node.rotation.set(0, 0.3, a.dir * a.rest); sync();  // ...then see which way a y-turn moves the elbow toward the camera
+  const fwd = dz() > flat ? 1 : -1;
+  a.node.rotation.set(0, 0, 0); sync();
+  // The forearm's own axis (toward the hand), used to twist the palm around
+  const axis = hand && hand.position.lengthSq() > 1e-10 ? hand.position.clone().normalize() : new THREE.Vector3(1, 0, 0);
+  wave = { a, lower, hand, rf, fwd, axis, twist: 0 };
+
+  // Palm to camera: with the forearm up, turn it until the line from little finger to index finger
+  // (the thumb side) points toward the middle of the body. For a right hand that means the palm faces the viewer.
+  const idx = raw('rightIndexProximal'), lit = raw('rightLittleProximal'), head = raw('head');
+  if (rawHand && idx && lit && head) {
+    const psi = () => { idx.getWorldPosition(v3); lit.getWorldPosition(v4); return Math.atan2(v3.z - v4.z, v3.x - v4.x); };
+    const at = tw => { wave.twist = tw; poseWave(1, Math.PI / 2, 0); sync(); return psi(); };
+    const p0 = at(0);
+    rawHand.getWorldPosition(v3); head.getWorldPosition(v4);
+    const goal = v4.x > v3.x ? 0 : Math.PI;                 // thumb side should point toward the head's side
+    const slope = wrap(at(0.5) - p0) / 0.5;                  // how fast that direction turns per radian of twist
+    if (Math.abs(slope) > 0.2) {
+      let tw = wrap(goal - p0) / slope;
+      for (let i = 0; i < 2; i++) tw += wrap(goal - at(tw)) / slope;   // refine
+      wave.twist = tw;
+    } else wave.twist = 0;
+  }
+  a.node.rotation.set(0, 0, 0); lower.quaternion.identity(); hand?.quaternion.identity(); sync();
+  updateGestureButtons();
+}
+function updateWave(dt) {
+  if (waveT < 0) { waveEnv = 0; return; }
+  waveT += dt;
+  const { dur, rise, sway, hz } = WAVE, { a, lower, hand } = wave;
+  if (waveT >= dur) {   // finished: hand the arm back to the Arms slider
+    waveT = -1; waveEnv = 0; a.node.rotation.set(0, 0, 0); lower.quaternion.identity(); hand?.quaternion.identity();
+    setArms(Number(armsSlider.value)); updateGestureButtons(); return;
+  }
+  const env = waveEnv = ease(waveT / rise) * (1 - ease((waveT - (dur - rise)) / rise));
+  const swing = ease((waveT - rise * 0.6) / 0.3) * (1 - ease((waveT - (dur - rise - 0.3)) / 0.3));
+  const base = Number(armsSlider.value) / 100 * Math.PI / 2;   // follows the Arms slider while the wave eases in and out
+  const target = Math.PI / 2 + Math.sin((waveT - rise * 0.6) * hz * 2 * Math.PI) * sway * swing;   // forearm points up, swaying
+  poseWave(env, target, base);
+}
+// One gesture at a time, and only while facing the camera. Returns whether the wave actually started.
+function startWave() {
+  if (!wave || waveT >= 0 || headG || turnAnim || turnQueue.length || !facingCamera()) return false;
+  waveT = 0; updateGestureButtons(); return true;
+}
+waveBtn.onclick = () => startWave();
+
+// ── Turning: the whole body rotates about the vertical axis ─────────────────
+// Same convention as Jai World's facingAngle: yaw 0 = facing the camera, positive = turned toward her left,
+// so turning right subtracts. The turn is an eased tween (rather than chasing a target) so it has a definite
+// end, and that end is what the server's rotate tool waits for before the model is allowed to speak.
+const FACING_TOLERANCE = Math.PI / 4;   // keep in step with FACING_TOLERANCE in app.py
+const turnBtn = document.getElementById('turnaround');
+let yaw = 0, baseYaw = 0, turnAnim = null;   // baseYaw: the scene's own rotation once rotateVRM0 has run (pi for VRM0 models)
+const turnQueue = [];                        // turns waiting for a wave or head gesture to finish
+const facingCamera = () => Math.abs(wrap(yaw)) <= FACING_TOLERANCE;
+function queueTurn(entry) {       // resolves with the final yaw when the turn is done, or null if no avatar is loaded
+  return new Promise(resolve => {
+    if (!vrm) return resolve(null);
+    turnQueue.push({ ...entry, resolve });
+    updateGestureButtons();
+  });
+}
+const requestTurn = degrees => queueTurn({ delta: -degrees * Math.PI / 180 });
+// No angle needed: the turn back to straight-on is worked out from her heading at the moment it starts (not when it
+// was asked for), so it stays right even if it had to wait behind a wave, and it always takes the short way round.
+const requestFaceCamera = () => queueTurn({ toCamera: true });
+function updateTurn(dt) {
+  if (!turnAnim && turnQueue.length && waveT < 0 && !headG) {
+    const { delta: asked, toCamera, resolve } = turnQueue.shift();
+    const delta = toCamera ? -wrap(yaw) : asked;
+    if (Math.abs(delta) < 1e-3) { resolve(yaw); updateGestureButtons(); }
+    else turnAnim = { from: yaw, to: yaw + delta, t: 0, dur: clamp(0.45 + Math.abs(delta) / Math.PI * 0.55, 0.45, 2), resolve };
+  }
+  if (turnAnim) {
+    const a = turnAnim, u = clamp((a.t += dt) / a.dur);
+    yaw = a.from + (a.to - a.from) * ease(u);
+    if (u >= 1) { yaw = wrap(a.to); turnAnim = null; a.resolve(yaw); updateGestureButtons(); }
+  }
+  vrm.scene.rotation.y = baseYaw + yaw;
+}
+turnBtn.onclick = () => requestTurn(180);   // pressing it again carries on round to face front
+const faceBtn = document.getElementById('facecam');
+faceBtn.onclick = () => requestFaceCamera();
+
+// The self_observation tool: one composite picture of the avatar as she looks in the window right now (her own view of
+// herself), four labelled views in a 2x2 grid: FRONT, SIDE and BACK, each head to toe, and USER VIEW, exactly what the
+// user sees on screen (the normal upper-body camera, however she is facing now). The body views use their own camera,
+// framed from the avatar's bounding box, and turn her (not the camera, so the lighting stays the same). Everything happens
+// within one frame, so the screen never shows the change.
+const SELFIE_MAX_SIDE = 800, SELFIE_QUALITY = 0.8, SELFIE_ASPECT = 3 / 4;   // composite height in px; each view is portrait, width : height
+const selfieCam = new THREE.PerspectiveCamera(camera.fov, 1, 0.1, 30), selfieBox = new THREE.Box3(), selfieSize = new THREE.Vector3(), selfieCenter = new THREE.Vector3();
+function takeSelfie() {
+  const src = renderer.domElement;
+  if (!vrm || !src.width || !src.height) return null;
+  vrm.scene.updateMatrixWorld(true);
+  selfieBox.setFromObject(vrm.scene, true);                 // precise: measured from the posed mesh, arms included
+  if (selfieBox.isEmpty()) return null;
+  selfieBox.getSize(selfieSize);
+  vrm.scene.getWorldPosition(selfieCenter);                 // she turns about her own origin, so aim the camera at that axis
+  selfieCenter.y = (selfieBox.min.y + selfieBox.max.y) / 2;
+  // Pull back until the whole body fits, with a little room: tall enough for head to toe, and wide enough for her
+  // arms whichever way she is turned.
+  const t = Math.tan(selfieCam.fov * Math.PI / 360), aspect = Math.min(src.width / src.height, SELFIE_ASPECT);
+  const dist = Math.max((selfieSize.y * 1.12) / 2 / t, (Math.max(selfieSize.x, selfieSize.z) * 1.15) / 2 / (t * aspect)) + selfieSize.z / 2;
+  selfieCam.aspect = src.width / src.height; selfieCam.updateProjectionMatrix();
+  selfieCam.position.set(selfieCenter.x, selfieCenter.y, selfieCenter.z + dist); selfieCam.lookAt(selfieCenter);
+  // Each view is the middle of the canvas cropped to a portrait shot; the four are tiled 2 x 2.
+  const cw = Math.min(src.width, Math.round(src.height * SELFIE_ASPECT)), sx = Math.round((src.width - cw) / 2);
+  const k = Math.min(1, SELFIE_MAX_SIDE / (2 * src.height));
+  const w = Math.round(cw * k), h = Math.round(src.height * k);
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const g = c.getContext('2d');
+  // [label, turn her to this angle from her own front (null = leave her as she is), camera]
+  const views = [['FRONT', 0, selfieCam], ['SIDE', Math.PI / 2, selfieCam], ['BACK', Math.PI, selfieCam], ['USER VIEW', null, camera]];
+  const prevRotation = vrm.scene.rotation.y;
+  try {
+    views.forEach(([label, angle, cam], i) => {
+      if (angle !== null) vrm.scene.rotation.y = baseYaw + angle; else vrm.scene.rotation.y = prevRotation;
+      vrm.scene.updateMatrixWorld(true);
+      renderer.render(scene, cam);          // draw right now: a WebGL canvas can only be read back in the same task as a render
+      g.save(); g.translate((i % 2) * w, Math.floor(i / 2) * h);
+      const bg = g.createRadialGradient(w / 2, h * .4, 0, w / 2, h * .4, Math.max(w, h) * .8);   // same backdrop as the stage
+      bg.addColorStop(0, '#242b3b'); bg.addColorStop(1, '#15171c');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.drawImage(src, sx, 0, cw, src.height, 0, 0, w, h);      // the avatar canvas is transparent, so the backdrop shows through
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 ${Math.max(11, Math.round(h * 0.04))}px sans-serif`;
+      g.textAlign = 'center'; g.fillText(label, w / 2, Math.round(h * 0.055));
+      g.restore();
+    });
+  } finally {
+    vrm.scene.rotation.y = prevRotation; vrm.scene.updateMatrixWorld(true);
+    renderer.render(scene, camera);         // leave the normal view in the canvas
+  }
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(w - 1, 0, 2, h * 2); g.fillRect(0, h - 1, w * 2, 2);   // dividers
+  return c.toDataURL('image/jpeg', SELFIE_QUALITY);
+}
+
+// What the page's chat code (a separate script) uses to read and drive the avatar.
+window.avatarApi = { wave: startWave, turn: requestTurn, faceCamera: requestFaceCamera, facingAngle: () => yaw, selfie: takeSelfie };
+
+// ── Emotions and head gestures ──────────────────────────────────────────────
+// Driven by the test panel for now. The LLM can trigger exactly the same things later.
+const EMOTIONS = ['happy', 'sad', 'angry', 'surprised', 'relaxed'];
+// Full-strength weight of each emotion (0 to 1). "happy" is added on top of the state-based smile.
+const EMO = { happy: 0.6, sad: 0.8, angry: 0.6, surprised: 0.7, relaxed: 0.8 };
+// Head gestures: amp = how far (radians) the head moves, dur = seconds. They add to the normal head motion.
+const HEAD_GESTURE = { nod: { amp: 0.22, dur: 1.2 }, shake: { amp: 0.35, dur: 1.4 } };
+const SAMPLE = {   // suggested test sentence per emotion (only fills the box if you haven't typed your own)
+  neutral: "Hello! It's really nice to meet you. How are you doing today?",
+  happy: "That's wonderful news! I'm so glad it worked out.",
+  sad: "I'm sorry to hear that. That sounds really hard.",
+  angry: "That's not okay. I'm really frustrated about this.",
+  surprised: "Wait, really? I can't believe it! That's amazing!",
+  relaxed: "Take your time. There's no rush at all, we can go slowly."
+};
+const emo = { happy: 0, sad: 0, angry: 0, surprised: 0, relaxed: 0 };   // eased weight of each emotion
+let emotion = 'neutral', headG = null, emoScale = 1;
+const nodBtn = document.getElementById('nod'), shakeBtn = document.getElementById('shake');
+const emoBtns = [...document.querySelectorAll('[data-emo]')], testText = document.getElementById('testText');
+let textEdited = false;
+testText.addEventListener('input', () => { textEdited = true; });
+
+function updateGestureButtons() {   // one gesture at a time; buttons stay off until the avatar has loaded
+  const busy = waveT >= 0 || !!headG || !!turnAnim || turnQueue.length > 0;
+  waveBtn.disabled = busy || !wave || !facingCamera();   // waving at the back of her own head is pointless
+  nodBtn.disabled = shakeBtn.disabled = busy || !bone.head;
+  turnBtn.disabled = busy || !vrm;
+  faceBtn.disabled = busy || !vrm || Math.abs(wrap(yaw)) < 1e-3;   // nothing to do when she is already straight-on
+}
+function startHeadGesture(kind) { if (waveT < 0 && !headG && !turnAnim && !turnQueue.length && bone.head) { headG = { kind, t: 0 }; updateGestureButtons(); } }
+nodBtn.onclick = () => startHeadGesture('nod');
+shakeBtn.onclick = () => startHeadGesture('shake');
+function setEmotion(name) {   // stays until changed; the chosen button stays highlighted
+  emotion = name;
+  for (const b of emoBtns) b.setAttribute('aria-pressed', String(b.dataset.emo === name));
+  if (!textEdited) testText.value = SAMPLE[name];
+}
+for (const b of emoBtns) b.onclick = () => setEmotion(b.dataset.emo);
+setEmotion('neutral');
+
+// Strength slider: 50 is the default look, 0 is none, 100 is double (each expression is still limited to 0..1)
+const emoSlider = document.getElementById('emoSlider'), emoVal = document.getElementById('emoVal');
+function applyEmoSetting(v) {
+  v = clamp(Number(v), 0, 100);
+  emoSlider.value = v; emoVal.textContent = Math.round(v) + '%'; emoScale = v / 50;
+}
+try { applyEmoSetting(DEV ? localStorage.getItem('emoStrength') ?? 50 : 50); } catch { applyEmoSetting(50); }
+emoSlider.addEventListener('input', () => {
+  applyEmoSetting(emoSlider.value);
+  try { localStorage.setItem('emoStrength', emoSlider.value); } catch {}
+});
+
+
+function setup() {
+  const h = vrm.humanoid, n = name => h.getNormalizedBoneNode(name);
+  bone = { head: n('head'), neck: n('neck'), chest: n('upperChest') ?? n('chest'), spine: n('spine'), jaw: n('jaw') };
+  em = vrm.expressionManager;
+  const has = name => !!em?.getExpression(name);
+  caps = { mouth: has('aa') && has('oh') && has('ee'), blink: has('blink'), jaw: !!bone.jaw, look: !!vrm.lookAt,
+           smile: has('happy') ? 'happy' : has('relaxed') ? 'relaxed' : null,
+           expr: Object.fromEntries(EMOTIONS.map(k => [k, has(k)])) };
+  vrm.scene.updateMatrixWorld(true); initArms(); initWave(); setArms(Number(armsSlider.value)); showArmsValues();
+  vrm.scene.updateMatrixWorld(true); raw('head').getWorldPosition(headPos);
+  if (vrm.lookAt) vrm.lookAt.target = gaze;
+  const missing = [];
+  if (!caps.mouth) missing.push(caps.jaw ? 'mouth shapes (using the jaw bone instead)' : 'mouth shapes, so the mouth won’t move');
+  if (!caps.blink) missing.push('a blink expression');
+  if (!caps.look) missing.push('eye look-at');
+  if (!caps.smile) missing.push('a smile expression (happy or relaxed)');
+  if (!wave) missing.push('right arm bones, so the Wave button is off');
+  const noEmo = EMOTIONS.filter(k => !caps.expr[k]);
+  if (noEmo.length) missing.push('emotions: ' + noEmo.join(', '));
+  for (const b of emoBtns) {   // enable the emotion buttons this model can actually do
+    const k = b.dataset.emo, ok = k === 'neutral' || caps.expr[k];
+    b.disabled = !ok; b.title = ok ? '' : `This model has no “${k}” expression`;
+  }
+  updateGestureButtons();
+  note.textContent = missing.length ? 'Missing from this VRM: ' + missing.join('; ') + '.' : '';
+  resize();
+}
+
+// ── Motion ──────────────────────────────────────────────────────────────────
+// Head pose per state: [yaw, pitch, tilt] in radians. Thinking looks up and away.
+const GOAL = { idle: [0, 0, 0], listening: [0, -0.02, 0.07], transcribing: [0.1, -0.06, -0.02],
+               thinking: [0.22, -0.12, -0.05], speaking: [0, 0, 0] };
+// Smile strength per state (0 to 1). Kept low: "happy" at full strength looks forced and squints the eyes.
+const SMILE = { idle: 0.396, listening: 0.684, transcribing: 0.360, thinking: 0.108, speaking: 0.504 };
+// Smile slider: 50 is the default look, 0 is no smile, 100 is double. The expression weight itself is only limited to 0..1.
+const smileSlider = document.getElementById('smileSlider'), smileVal = document.getElementById('smileVal');
+let smileScale = 1;
+const smileCode = document.getElementById('smileCode');
+// Shows the slider value, the multiplier it applies, and the SMILE table with that multiplier already baked in.
+function showSmileValues() {
+  const v = Math.round(Number(smileSlider.value)), k = Object.entries(SMILE).map(([n, x]) => `${n}: ${f3(x * smileScale)}`);
+  smileCode.textContent = [`smileSlider = ${v}   // default is 50; multiplier ${smileScale.toFixed(2)}`,
+    `const SMILE = {   // use these only with the slider left at 50`,
+    `  ${k.slice(0, 3).join(', ')},`, `  ${k.slice(3).join(', ')},`, `};`].join('\n');
+}
+function applySmileSetting(v) {
+  v = clamp(Number(v), 0, 100);
+  smileSlider.value = v; smileVal.textContent = Math.round(v) + '%'; smileScale = v / 50;
+  showSmileValues();
+}
+try { applySmileSetting(DEV ? localStorage.getItem('smile') ?? 50 : 50); } catch { applySmileSetting(50); }
+smileSlider.addEventListener('input', () => {
+  applySmileSetting(smileSlider.value);
+  try { localStorage.setItem('smile', smileSlider.value); } catch {}
+});
+const pose = [0, 0, 0], mouth = { aa: 0, ee: 0, oh: 0 }, jitter = new THREE.Vector3();
+let smile = 0, level = 0, awayS = 0, blinkIn = 2, blinkT = -1, jitterIn = 0, td, fd;
+
+// Loudness and rough vowel colour of the sound leaving the speakers.
+function audio() {
+  if (typeof outNode === 'undefined' || !outNode) return [0, 0];
+  td ??= new Uint8Array(outNode.fftSize); fd ??= new Uint8Array(outNode.frequencyBinCount);
+  outNode.getByteTimeDomainData(td); outNode.getByteFrequencyData(fd);
+  let sum = 0; for (const v of td) { const x = v / 128 - 1; sum += x * x; }
+  const hz = outNode.context.sampleRate / outNode.fftSize;
+  let num = 0, den = 0;
+  for (let i = Math.floor(300 / hz); i < Math.min(fd.length, Math.floor(4000 / hz)); i++) { num += i * hz * fd[i]; den += fd[i]; }
+  return [clamp((Math.sqrt(sum / td.length) - 0.012) / 0.14), den ? num / den : 0];
+}
+
+function animate(dt, t) {
+  const state = stateEl.dataset.state;
+  updateWave(dt);
+  updateTurn(dt);
+
+  // Mouth: loudness opens it; low centroid rounds it (oh), high centroid spreads it (ee)
+  const [loud, hz] = audio();
+  level += (loud - level) * (1 - Math.exp(-dt * (loud > level ? 30 : 12)));
+  const wOh = clamp((1200 - hz) / 700), wEe = clamp((hz - 1900) / 900), wAa = 1 - 0.7 * Math.max(wOh, wEe);
+  const goal = { aa: level * wAa * 0.9, oh: level * wOh * 0.9, ee: level * wEe * 0.7 };
+  for (const k in mouth) { mouth[k] += (goal[k] - mouth[k]) * (1 - Math.exp(-dt * 25)); em?.setValue(k, mouth[k]); }
+  if (!caps.mouth && bone.jaw) bone.jaw.rotation.x = level * 0.25;
+
+  // Smile: a gentle level per state, easing slowly, with a faint drift so it never looks frozen.
+  // It fades while the mouth is open so it doesn't fight the lip-sync.
+  if (caps.smile) {
+    const drift = 1 + Math.sin(t * 0.35) * 0.15;
+    const goalSmile = ((SMILE[state] ?? SMILE.idle) + 0.2 * waveEnv) * smileScale * drift * (1 - 0.7 * clamp(level * 1.5));
+    smile += (goalSmile - smile) * (1 - Math.exp(-dt * 2.5));
+  }
+
+  // Emotions: the chosen one eases in while the others ease out. Each expression gets its emotion weight,
+  // and the state-based smile is added on top (so "happy" adds to the smile instead of replacing it).
+  const out = {};
+  for (const k of EMOTIONS) { emo[k] += ((k === emotion ? 1 : 0) - emo[k]) * (1 - Math.exp(-dt * 3)); out[k] = emo[k] * EMO[k] * emoScale; }
+  if (caps.smile) out[caps.smile] += smile;
+  for (const k of EMOTIONS) if (caps.expr?.[k]) em?.setValue(k, clamp(out[k]));
+
+  // Blink every 2 to 6 seconds
+  blinkIn -= dt;
+  if (blinkIn <= 0 && blinkT < 0) blinkT = 0;
+  if (blinkT >= 0) {
+    blinkT += dt; const p = blinkT / 0.2;
+    em?.setValue('blink', p < 0.4 ? p / 0.4 : clamp(1 - (p - 0.4) / 0.6));
+    if (p >= 1) { blinkT = -1; blinkIn = 2 + Math.random() * 4; }
+  }
+
+  // Head, neck and torso: state pose + slow sway + nodding while speaking + breathing
+  const g = GOAL[state] ?? GOAL.idle, a = 1 - Math.exp(-dt * 3);
+  for (let i = 0; i < 3; i++) pose[i] += (g[i] - pose[i]) * a;
+  const speaking = state === 'speaking';
+  // Head gestures (nod / shake): two swings with a smooth start and finish, added to the state pose
+  let gPitch = 0, gYaw = 0;
+  if (headG) {
+    const { amp, dur } = HEAD_GESTURE[headG.kind], u = (headG.t += dt) / dur;
+    if (u >= 1) { headG = null; updateGestureButtons(); }
+    else { const w = Math.sin(u * Math.PI * 4) * Math.sin(u * Math.PI) * amp; if (headG.kind === 'nod') gPitch = w; else gYaw = w; }
+  }
+  const yaw = pose[0] + Math.sin(t * 0.5 + 2) * 0.03 + (speaking ? Math.sin(t * 0.9) * 0.04 : 0) + gYaw;
+  const pitch = pose[1] + Math.sin(t * 0.7) * 0.015 + Math.sin(t * 1.3 + 1) * 0.008 + (speaking ? level * 0.05 + Math.sin(t * 2.3) * level * 0.02 : 0) + gPitch;
+  const tilt = pose[2] + Math.sin(t * 0.4) * 0.012;
+  bone.neck?.rotation.set(pitch * 0.4, yaw * 0.4, tilt * 0.4);
+  bone.head?.rotation.set(pitch * 0.6, yaw * 0.6, tilt * 0.6);
+  if (bone.chest) bone.chest.rotation.x = Math.sin(t * 1.5) * 0.012;
+  if (bone.spine) bone.spine.rotation.z = Math.sin(t * 0.4 + 1) * 0.01;
+
+  // Eyes: look at the viewer with small darting shifts; glance away while thinking
+  jitterIn -= dt;
+  if (jitterIn <= 0) { jitterIn = 0.8 + Math.random() * 1.8; jitter.set((Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.08, 0); }
+  awayS += ((state === 'thinking' ? 1 : 0) - awayS) * a;
+  // Eyes look at the camera while the body faces it. As she turns away the look-at point swings round to straight
+  // ahead of wherever she is facing (otherwise the eyes would peg to one side trying to reach a camera behind her).
+  const lookCam = v1.copy(camera.position).add(v2.set(awayS * 0.5, awayS * 0.35, 0)).add(jitter);
+  const front = clamp((Math.cos(yaw) - 0.3) / 0.7);   // 1 = facing the camera, 0 = turned well away
+  const lookAhead = v2.set(headPos.x + Math.sin(yaw) * 2, headPos.y, headPos.z + Math.cos(yaw) * 2);
+  gaze.position.lerpVectors(lookAhead, lookCam, front); gaze.updateMatrixWorld();
+}
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (vrm) { animate(dt, clock.elapsedTime); vrm.update(dt); }
+  renderer.render(scene, camera);
+});
+
+// ── Load the avatar ─────────────────────────────────────────────────────────
+const loader = new GLTFLoader();
+loader.register(parser => new VRMLoaderPlugin(parser));
+loader.load('/avatar.vrm', gltf => {
+  vrm = gltf.userData.vrm;
+  if (!vrm) { note.textContent = 'That file loaded but is not a VRM.'; note.classList.add('show'); return; }
+  VRMUtils.rotateVRM0(vrm);
+  baseYaw = vrm.scene.rotation.y;   // turning is applied on top of this, so VRM0 models don't get flipped
+  vrm.scene.traverse(o => { o.frustumCulled = false; });
+  scene.add(vrm.scene); setup();
+}, undefined, err => {
+  console.error(err);
+  note.textContent = 'No avatar loaded. Put kai.vrm in the vrm-avatar folder (next to app.py) and reload.'; note.classList.add('show');
+});
+</script>
+</body>
+</html>

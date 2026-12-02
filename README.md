@@ -127,7 +127,7 @@ https://github.com/vbookshelf/mixamo-vrm-characters
 ## Revision History
 
 Version 1.0<br>
-3-Dec-2026<br>
+2-Dec-2026<br>
 First release.
 
  <br>

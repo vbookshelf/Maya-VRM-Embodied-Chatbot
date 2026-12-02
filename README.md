@@ -101,6 +101,17 @@ https://vtubeme.com/free-vrm-avatars
 
 <br>
 
+## References
+
+- Jai World - VRM 3D Embodied AI<br>
+https://huggingface.co/datasets/vbookshelf/Jai-World-VRM-3D-Embodied-AI
+- Free VTuber Models<br>
+https://vtubeme.com/free-vrm-avatars
+- Mixamo vrm Characters<br>
+https://github.com/vbookshelf/mixamo-vrm-characters
+
+<br>
+
 ## Revision History
 
 Version 1.0<br>

@@ -18,6 +18,7 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 - Supports voice chat, lip-sync and video-call-style camera vision.
 - Interactive - ask Maya to do things like wave, turn to the side, face the camera etc.
 - Actions are executed via tool calling.
+- Maya can also see herself. She knows what she looks like and what she is wearing.
 - Code can be modified using vibe coding - pass index.html and app.py to an LLM.
 
 ## Tech stack
@@ -68,6 +69,9 @@ The audio output goes through a "sound meter" before reaching the speakers. The 
 
 ### Video chat
 When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a video feed.
+
+## How does Maya see herself?
+She can call a tool that takes photos of herself from 4 directions. These four images are combined into one collage image before being sent to the model. The collage image appears on screen when captured.
 
 ## Notes
 - The model sometimes misses tool calls e.g. when told to wave it may send a wave emoji instead of using the "wave" tool.

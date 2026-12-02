@@ -37,7 +37,7 @@ You need to have the following installed:
 
 - Download the project folder and unzip
 - Ensure that Ollama is running.
-- Cd into the maya-embodied-chatbot-v1.0 folder
+- Cd into the maya-vrm-embodied-chatbot-v1.0 folder
 - Type this command into the terminal to launch the app:
   uv run app.py
 

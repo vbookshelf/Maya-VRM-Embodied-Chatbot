@@ -82,7 +82,9 @@ She can call a tool that takes photos of herself from 4 directions. These four i
 - There's no long term memory. The context is deleted when the chat is reset.
 - Pywebview wraps the app in a native desktop window instead of opening it in your browser.
 - The model sometimes hallucinates instead of using the tools. Using a more intelligent model may solve this.
-- Context size is set at xxxxx.
+- To reduce latency, the Ollama max context size is set at 8192:<br>
+```LLM_OPTIONS = {"temperature": 0.7, "num_ctx": 8192}```
+- Ollama will automatically start to remove old messages from the chat history when the context exceeds 8192. You can change this by implementing custom memory management into the code.
 - If something is not working, please look at the error messages in the terminal window.
 
 <br>

@@ -73,6 +73,18 @@ When video chat is enabled, a webcam photo is sent with every user message. The 
 ### How does Maya see herself?
 She can call a tool that takes photos of herself from 4 directions. These four images are combined into one collage image before being sent to the model. The collage image appears on screen when captured. Note that, when asked about what she is wearing, the model sometimes hallucinates instead of calling the tool. You can tell it to use the tool.
 
+## Avatar tools
+
+During a conversation, the language model can call these tools to control Maya's avatar in the app window. Each tool waits for the browser to confirm the action before returning, so Maya doesn't start speaking mid-turn.
+
+| Tool | Arguments | What it does |
+|------|-----------|--------------|
+| `wave` | none | Makes Maya wave. Only works while she is facing the camera. |
+| `rotate` | `degrees` (number, -720 to 720) | Turns Maya in place by a relative angle. Positive turns right, negative turns left, and `180` turns around. Used only when the user asks for a turn. |
+| `turn_to_face_camera` | none | Turns Maya back to face the camera from whatever direction she is facing, taking the shorter way round. |
+| `self_observation` | none | Takes a picture of how Maya currently looks in the window and shows it to the model, like a mirror. The image has four labelled views: front, side, back (full body) and the user's view (upper body). |
+
+
 ## Notes
 - The model sometimes misses tool calls e.g. when told to wave it may send a wave emoji instead of using the "wave" tool.
 - The model is not very good at casual conversation.

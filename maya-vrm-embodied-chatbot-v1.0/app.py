@@ -2,7 +2,7 @@
 Mic -> Whisper (MLX) -> Qwen via Ollama (streaming, with tool calls) -> sentence split -> Kokoro -> app window.
 The model can call tools (wave, rotate, turn_to_face_camera, self_observation) which drive the avatar in the window (same tools and
 message-history setup as the Jai World demo).
-Run:  uv sync && uv run python app.py
+Run: uv run app.py
 """
 import base64, binascii, glob, io, math, os, queue, re, socket, sys, tempfile, threading, time, uuid
 

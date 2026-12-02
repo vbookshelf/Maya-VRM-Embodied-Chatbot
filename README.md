@@ -83,6 +83,7 @@ She can call a tool that takes photos of herself from 4 directions. These four i
 - Pywebview wraps the app in a native desktop window instead of opening it in your browser.
 - The model sometimes hallucinates instead of using the tools. Using a more intelligent model may solve this.
 - Context size is set at xxxxx.
+- If something is not working, please look at the error messages in the terminal window.
 
 <br>
 

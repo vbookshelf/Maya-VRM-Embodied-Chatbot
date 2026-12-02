@@ -14,7 +14,7 @@ Maya is a local, AI-powered 3D VRM avatar chatbot. She supports lip-sync, moves 
 <br>
 
 - A MacOS folder based Flask app that runs offline, on the desktop.
-- Powered by Qwen3.5-9b served using Ollama.
+- Powered by Qwen3.5-9b (4 bit) served using Ollama.
 - Supports voice chat, lip-sync, video-call-style camera vision, and self observation.
 - Interactive - ask Maya to do things like wave, turn to the side, face the camera etc.
 - Maya can see herself. She knows what she looks like and what she is wearing.

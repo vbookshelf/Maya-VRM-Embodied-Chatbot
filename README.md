@@ -26,7 +26,7 @@ Python (Flask + Flask-SocketIO + pywebview) · MLX Whisper (STT) · Ollama/Qwen 
 
 ## System requirements
 - M-Series Mac with 16GB RAM
-- Free space: 3.5GB
+- Free space: 4GB
 
 ## How to run this app
 ```

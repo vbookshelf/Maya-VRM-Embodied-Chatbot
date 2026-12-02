@@ -76,7 +76,7 @@ https://vtubeme.com/free-vrm-avatars
 Whisper is used to convert the user's voice into text. Kokoro is used to convert text into speech. To reduce latency, the TTS system converts sentence by sentence into speech, instead of waiting for the full response before text conversion begins. It also splits at a comma for the first chunk, which helps reduce latency.
 
 ### Lip sync
-The audio output goes through a "sound meter" before reaching the speakers. The avatar checks that meter for two things: how loud the sound is and whether the sound is low-pitched or high-pitched. Louder sound means the mouth opens wider. Low-pitched sounds make a rounded "oh" mouth, high-pitched sounds make a wide "ee" mouth. Everything in between makes an "ah" mouth. The movement is smoothed out so it doesn't twitch. It's in sync and looks okay, but it isn't natural.
+The audio output goes through a "sound meter" before reaching the speakers. The avatar checks that meter for two things: how loud the sound is and whether the sound is low-pitched or high-pitched. Louder sound means the mouth opens wider. Low-pitched sounds make a rounded "oh" mouth, high-pitched sounds make a wide "ee" mouth. Everything in between makes an "ah" mouth. The movement is smoothed out so it doesn't twitch. 
 
 ### Video chat
 When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a video feed.

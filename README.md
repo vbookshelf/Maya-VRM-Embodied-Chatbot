@@ -1,5 +1,5 @@
 # Maya VRM Embodied Chatbot
-Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice. She supports lip-sync, moves on her own (blinking, waving, turning), sees you through your camera, and can see herself.
+Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice. She supports lip-sync, sees you through your camera, and can see herself. She also blinks and makes small idle movements on her own and waves and turns when asked.
 
 <br>
 
@@ -14,7 +14,7 @@ Maya is a local, AI-powered 3D VRM avatar you can chat with using text or voice.
 <br>
 
 - A MacOS folder based Flask app that runs offline, on the desktop.
-- Powered by Qwen3.5-9b served using Olama.
+- Powered by Qwen3.5-9b served using Ollama.
 - Supports voice chat, lip-sync, video-call-style camera vision, and self observation.
 - Interactive - ask Maya to do things like wave, turn to the side, face the camera etc.
 - Maya can see herself. She knows what she looks like and what she is wearing.
@@ -73,7 +73,7 @@ Pre-built vrm characters can be downloaded from the web. The character used in t
 https://vtubeme.com/free-vrm-avatars
 
 ### STT and TTS
-Whisper is used to convert the user's voice into text. Kokoro is used to convert text into speech. To reduce latency, the TTS system converts sentence by sentence into speech, instead of waiting for the full response before text conversion begins.
+Whisper is used to convert the user's voice into text. Kokoro is used to convert text into speech. To reduce latency, the TTS system converts sentence by sentence into speech, instead of waiting for the full response before text conversion begins. It also splits early at a comma for the first chunk, which helps latency.
 
 ### Lip sync
 The audio output goes through a "sound meter" before reaching the speakers. The avatar checks that meter for two things: how loud the sound is and whether the sound is low-pitched or high-pitched. Louder sound means the mouth opens wider. Low-pitched sounds make a rounded "oh" mouth, high-pitched sounds make a wide "ee" mouth. Everything in between makes an "ah" mouth. The movement is smoothed out so it doesn't twitch. It's in sync and looks okay, but it isn't natural.
@@ -94,9 +94,9 @@ She can call a tool that takes photos of herself from 4 directions. These four i
 - There's no long term memory. The context is deleted when the chat is reset.
 - Pywebview wraps the app in a native desktop window instead of opening it in your browser.
 - The model sometimes hallucinates instead of using the tools. Using a more intelligent model may solve this.
-- To reduce latency, the Ollama max context size is set at 8192:<br>
-```LLM_OPTIONS = {"temperature": 0.7, "num_ctx": 8192}```
+- To reduce latency, the Ollama max context size is set at 8192. Camera frames and selfies are kept live in history only until the next turn, which is a useful detail to mention.
 - Ollama will automatically start to remove old messages from the chat history when the context exceeds 8192. You can change this by implementing custom memory management into the code.
+- To try a new a avatar simply replace the kai.vrm avatar that's in the vrm-avatar folder. No other code changes are needed.
 - If something is not working, please look at the error messages in the terminal window.
 
 <br>

@@ -71,7 +71,7 @@ The audio output goes through a "sound meter" before reaching the speakers. The 
 When video chat is enabled, a webcam photo is sent with every user message. The model only sees a single image, not a video feed.
 
 ### How does Maya see herself?
-She can call a tool that takes photos of herself from 4 directions. These four images are combined into one collage image before being sent to the model. The collage image appears on screen when captured.
+She can call a tool that takes photos of herself from 4 directions. These four images are combined into one collage image before being sent to the model. The collage image appears on screen when captured. Note that, when asked about what she is wearing, the model sometimes hallucinates instead of calling the tool. You can tell it to use the tool.
 
 ## Notes
 - The model sometimes misses tool calls e.g. when told to wave it may send a wave emoji instead of using the "wave" tool.
@@ -81,6 +81,7 @@ She can call a tool that takes photos of herself from 4 directions. These four i
 - You can add more tools to create additional avatar movements and expressions e.g. sad, angry, etc.
 - There's no long term memory. The context is deleted when the chat is reset.
 - Pywebview wraps the app in a native desktop window instead of opening it in your browser.
+- The model sometimes hallucinates instead of using the tools. Using a more intelligent model may solve this.
 - Context size is set at xxxxx.
 
 <br>

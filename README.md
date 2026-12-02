@@ -1,7 +1,7 @@
 # Maya VRM Embodied Chatbot
 Maya is a local, AI-powered 3D VRM avatar chatbot. She supports lip-sync, moves on her own (blinks, waves, turns), sees you through your camera, and she can see herself. She can also wave and turn when asked. 
 
-Maya is for people who want a simple working example to understand how an embodied agent works and then bend it to their own idea.
+Maya is for learners who want a simple working example to understand how an embodied agent works and then bend it to their own idea.
 
 <br>
 
